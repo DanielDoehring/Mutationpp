@@ -43,8 +43,7 @@ int main()
     const double T_init  = 4000.0;  // K
     const double Tv_init = 200.0; // K
 
-    // TODO: Replace with p (?)
-
+    // TODO: Can I fix pressure?
     const double p = 1.6e3; // Pa
 
     const double rho_init = 3.76e-3; // kg/m^3
@@ -52,9 +51,9 @@ int main()
     // First create the mixture object
     MixtureOptions opts("air_5");
 
-    opts.setStateModel("EquilTP");       // eq. State model
+    //opts.setStateModel("EquilTP");       // eq. State model
 
-    //opts.setStateModel("ChemNonEq1T"); // chemical noneq. w/ 1T
+    opts.setStateModel("ChemNonEq1T"); // chemical noneq. w/ 1T
     //opts.setStateModel("ChemNonEqTTv");  // chemical noneq. w/ 2T
 
     opts.setThermodynamicDatabase("RRHO");    // Thermo database is RRHO
@@ -74,10 +73,10 @@ int main()
     rhoi[mix.speciesIndex("O")]  = 0.0;
     rhoi[mix.speciesIndex("O2")] = 0.22 * rho_init;
 
-    //mix.setState(rhoi, &T_init, 1); // set state using {rho_i, T}
+    mix.setState(rhoi, &T_init, 1); // set state using {rho_i, T}
     
-    double T[2] = {T_init, Tv_init};
-    mix.setState(rhoi, T, 1); // set state using {rho_i, T, Tv}
+    //double T[2] = {T_init, Tv_init};
+    //mix.setState(rhoi, T, 1); // set state using {rho_i, T, Tv}
 
     // Get the mixture energy which is conserved during the simulation
     double etot = mix.mixtureEnergyMass() * mix.density(); // J/m^3
@@ -92,7 +91,7 @@ int main()
     double time = 0.0;
     double tout = 1e-6;
 
-    while (time < 100.0) {
+    while (time < 10.0) {
         // Get the species production rates
         mix.netProductionRates(wdot);
 
@@ -101,8 +100,7 @@ int main()
         dt = 0.0;
         for (int i = 0; i < mix.nSpecies(); ++i)
             //dt = 1.0e-9 * std::abs(rho_init * mix.Y()[i] / wdot[i]);
-            //dt = 1e-4;
-            dt = 1e1;
+            dt = 1e-5;
         dt = min(dt / mix.nSpecies(), tout-time);
 
         // Integrate in time
@@ -111,9 +109,10 @@ int main()
             rhoi[i] += wdot[i]*dt;
         time += dt;
 
-        mix.setState(&T_init, &p);
+        //mix.setState(&T_init, &p); // Try to set temperature and pressure (reactor-like)
+
         // Set the new state of the mixture (using conserved variables)
-        //mix.setState(rhoi, &etot);
+        mix.setState(rhoi, &etot);
 
         // Print results at specified time intervals
         if (std::abs(tout-time) < 1.0e-10) {

@@ -42,7 +42,7 @@ The mixture energy is initialized at $T_{\text{init}}$ = 15000 K and P = 10000 P
 import mutationpp as mpp
 import numpy as np
 import matplotlib.pyplot as plt
-from labellines import labelLines
+#from labellines import labelLines
 from cycler import cycler
 ```
 

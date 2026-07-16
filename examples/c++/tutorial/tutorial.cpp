@@ -34,6 +34,10 @@ void printState(Mixture& mix)
     std::cout << "\nSpecies mole fractions:\n";
     for (int i = 0; i < mix.nSpecies(); ++i)
         std::cout << mix.speciesName(i) << ": " << mix.X()[i] << '\n';
+
+    std::cout << "\nSpecies mass fractions:\n";
+    for (int i = 0; i < mix.nSpecies(); ++i)
+        std::cout << mix.speciesName(i) << ": " << mix.Y()[i] << '\n';
 }
 
 void printProperties(Mixture& mix)
@@ -76,7 +80,7 @@ void partOne()
 
 void partTwo()
 {
-    std::cout << "\n\n*** PART TWO ***\n";
+    std::cout << "\n\n*** PART TWO (two temperature model) ***\n";
     MixtureOptions opts("air_5");
     opts.setStateModel("ChemNonEqTTv");
     opts.setThermodynamicDatabase("RRHO");
