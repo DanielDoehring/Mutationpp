@@ -41,9 +41,9 @@ int main()
 {
     // Initial conditions are defined here
     const double T_init  = 4000.0;  // K
-    const double Tv_init = 200.0; // K
+    const double Tv_init = 250.0; // K
 
-    // TODO: Can I fix pressure?
+    // TODO: Can I fix pressure instead of density? (probably not; dens = conservation of mass)
     const double p = 1.6e3; // Pa
 
     const double rho_init = 3.76e-3; // kg/m^3
@@ -51,10 +51,8 @@ int main()
     // First create the mixture object
     MixtureOptions opts("air_5");
 
-    //opts.setStateModel("EquilTP");       // eq. State model
-
-    opts.setStateModel("ChemNonEq1T"); // chemical noneq. w/ 1T
-    //opts.setStateModel("ChemNonEqTTv");  // chemical noneq. w/ 2T
+    //opts.setStateModel("ChemNonEq1T"); // chemical noneq. w/ 1T
+    opts.setStateModel("ChemNonEqTTv");  // chemical noneq. w/ 2T
 
     opts.setThermodynamicDatabase("RRHO");    // Thermo database is RRHO
     //opts.setViscosityAlgorithm("Gupta-Yos");
@@ -74,12 +72,22 @@ int main()
     rhoi[mix.speciesIndex("O2")] = 0.22 * rho_init;
 
     mix.setState(rhoi, &T_init, 1); // set state using {rho_i, T}
-    
-    //double T[2] = {T_init, Tv_init};
-    //mix.setState(rhoi, T, 1); // set state using {rho_i, T, Tv}
 
     // Get the mixture energy which is conserved during the simulation
-    double etot = mix.mixtureEnergyMass() * mix.density(); // J/m^3
+    double energy_tot = mix.mixtureEnergyMass() * mix.density(); // J/m^3
+
+    double T[2] = {T_init, Tv_init};
+    mix.setState(rhoi, T, 1); // set state using {rho_i, T, Tv}
+
+    // Get the mixture energy which is conserved during the simulation
+    double energies_mix [2];
+    mix.mixtureEnergies(energies_mix);
+
+    double energies_tot [2];
+    energies_tot[0] = energies_mix[0]*mix.density();
+    energies_tot[1] = energies_mix[1]*mix.density();
+
+    double s1; // energy transfer source
 
     // Write the results header and initial conditions
     printHeader_vib(mix);
@@ -95,24 +103,29 @@ int main()
         // Get the species production rates
         mix.netProductionRates(wdot);
 
-        // Compute "stable" time-step based on maximum allowed change in
-        // species densities
         dt = 0.0;
         for (int i = 0; i < mix.nSpecies(); ++i)
-            //dt = 1.0e-9 * std::abs(rho_init * mix.Y()[i] / wdot[i]);
-            dt = 1e-5;
-        dt = min(dt / mix.nSpecies(), tout-time);
+            //dt = 1.0e-9 * std::abs(rho_init * mix.Y()[i] / wdot[i]); // Compute "stable" time-step based on maximum allowed change in species densities
+            dt = 5e-6;
+        dt = min(dt / mix.nSpecies(), tout - time);
 
         // Integrate in time
         // TODO: This is probably not enough for changes in the vib. temp?
         for (int i = 0; i < mix.nSpecies(); ++i)
-            rhoi[i] += wdot[i]*dt;
-        time += dt;
-
-        //mix.setState(&T_init, &p); // Try to set temperature and pressure (reactor-like)
+            rhoi[i] += wdot[i] * dt;
 
         // Set the new state of the mixture (using conserved variables)
-        mix.setState(rhoi, &etot);
+        // One temperature model:
+        //mix.setState(rhoi, &energy_tot);
+
+        // Two temperature model:
+        mix.setState(rhoi, energies_tot);
+
+        // Required for two-temperature model
+        mix.energyTransferSource(&s1);
+        energies_tot[1] += dt * s1;
+
+        time += dt;
 
         // Print results at specified time intervals
         if (std::abs(tout-time) < 1.0e-10) {
