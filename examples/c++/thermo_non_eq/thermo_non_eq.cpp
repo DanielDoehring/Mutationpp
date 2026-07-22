@@ -15,9 +15,10 @@ void printHeader_vib(const Mixture& mix)
     cout << setw(12) << "Tv[K]";
     cout << setw(12) << "P[Pa]";
     cout << setw(12) << "rho[kg/m^3]";
-    cout << setw(12) << "e[J/kg]";
+    //cout << setw(12) << "e[J/kg]";
     for (int i = 0; i < mix.nSpecies(); ++i)
         cout << setw(12) << "Y_" + mix.speciesName(i);
+    std::cout << std::setw(12) << "gamma[1]";
     cout << endl;
 }
 
@@ -29,9 +30,10 @@ void printResults_vib(double time, const Mixture& mix)
     cout << setw(12) << mix.Tv();
     cout << setw(12) << mix.P();
     cout << setw(12) << mix.density();
-    cout << setw(12) << mix.mixtureEnergyMass();
+    //cout << setw(12) << mix.mixtureEnergyMass();
     for (int i = 0; i < mix.nSpecies(); ++i)
         cout << setw(12) << mix.Y()[i];
+    cout << setw(12) << mix.mixtureFrozenGamma();
     cout << endl;
 }
 
@@ -110,7 +112,6 @@ int main()
         dt = min(dt / mix.nSpecies(), tout - time);
 
         // Integrate in time
-        // TODO: This is probably not enough for changes in the vib. temp?
         for (int i = 0; i < mix.nSpecies(); ++i)
             rhoi[i] += wdot[i] * dt;
 
@@ -121,7 +122,7 @@ int main()
         // Two temperature model:
         mix.setState(rhoi, energies_tot);
 
-        // Required for two-temperature model
+        // Required for two-temperature model: Update second energy/temperature
         mix.energyTransferSource(&s1);
         energies_tot[1] += dt * s1;
 
